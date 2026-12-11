@@ -27,3 +27,15 @@ You can skip the Anthropic key by choosing "Export papers, import labels". That 
 - The classifier reads only titles and abstracts. Hand-check a sample of its labels, using the reasons in each author card, before trusting the overall picture.
 - "Direction of findings" counts partial evidence. "Explicit conclusion only" is stricter and marks far more papers neutral.
 - An author's colour is whichever of supportive or critical has more of their papers. It is neutral when the two are tied.
+
+## Student version: Thesis explorer
+
+`thesis-explorer.html` is a version for first-year students. In place of the claim box, it walks students through building a **working thesis**:
+
+1. Topic
+2. Question
+3. Working thesis, built from a cause-and-effect, value or policy template
+4. Why it matters
+5. Check: Claude tests the working thesis for being arguable, specific, researchable and neutrally worded. It asks guiding questions rather than rewriting the thesis, and shows how much research exists.
+
+The right side shows the working thesis being built, part by part. After Search and classify, it switches to the sources map. The keys are the same as for the main app.
