@@ -639,6 +639,27 @@ $('tabT').onclick = () => showView('thesis'); $('tabS').onclick = () => showView
 for (const id of cbIds) $(id).addEventListener('input', () => { ownWords = false; lastCheck = null; $('cbFeedback').textContent = ''; cbSync(); });
 $('claim').addEventListener('input', () => { ownWords = true; lastCheck = null; $('cbFeedback').textContent = ''; cbSync(); });
 cbSync();
+function parseFeedback(txt) {
+  const names = ['Arguable', 'Specific', 'Researchable', 'Neutral wording'], o = {tests: []};
+  const clean = t => String(t || '').trim().replace(/^["*\s]+|["*\s]+$/g, '');
+  for (const raw of txt.split(/\r?\n/)) {
+    const line = raw.replace(/^[\s*\-\d.)#]+/, '').replace(/\*\*/g, '');
+    const parts = line.split('|').map(clean); if (parts.length < 2) continue;
+    const key = parts[0].toLowerCase(), i = names.findIndex(n => key.startsWith(n.toLowerCase().split(' ')[0]));
+    if (i >= 0) o.tests[i] = {name: names[i], ok: /^(yes|y|true|pass|ok|✓)/i.test(parts[1]), note: parts[2] || '', question: parts[3] || ''};
+    else if (key.startsWith('fit')) o.fits = parts.slice(1).join(' | ');
+    else if (key.startsWith('matter')) o.matters = parts.slice(1).join(' | ');
+    else if (key.startsWith('overall')) o.overall = parts[1].toLowerCase().match(/ready|almost|revise/)?.[0];
+    else if (key.startsWith('message')) o.message = parts.slice(1).join(' | ');
+  }
+  if (!o.tests.filter(Boolean).length) {
+    const m = txt.match(/\{[\s\S]*\}/);
+    try { const j = JSON.parse(m[0]); if (j.tests) return j; } catch (e) {}
+    throw new Error('Could not read the feedback. Claude replied: ' + (txt.trim().slice(0, 300) || '(empty reply)'));
+  }
+  o.tests = names.map((n, i) => o.tests[i] || {name: n, ok: true, note: '', question: ''});
+  return o;
+}
 async function checkClaim() {
   const claim = $('claim').value.trim(), fb = $('cbFeedback');
   if (!claim) { fb.textContent = 'Finish step 3 first.'; return; }
@@ -661,13 +682,16 @@ Also note in "fits" whether the working thesis actually answers the student's qu
 
 Do NOT rewrite the working thesis or give a better version. For any test it fails, ask ONE short guiding question that helps the student fix it themselves. Be encouraging and specific to their words.
 
-Return ONLY JSON:
-{"tests":[{"name":"Arguable","ok":true,"note":"<=20 words","question":"<=20 words or empty if ok"}, ...4 items in the order above],
- "fits":"<=20 words",
- "matters":"<=25 words",
- "overall":"ready"|"almost"|"revise",
- "message":"one encouraging sentence, <=25 words"}`, 1500);
-  const m = txt.match(/\{[\s\S]*\}/); let o; try { o = JSON.parse(m[0]); } catch (e) { throw new Error('Could not read the feedback. Try again.'); }
+Reply in EXACTLY this plain-text format, one item per line, fields separated by " | ". No JSON, no markdown, no extra lines. Use single quotes, never double quotes, if you quote the student.
+Arguable | yes or no | note, 20 words or fewer | guiding question if no, else leave empty
+Specific | yes or no | note | question
+Researchable | yes or no | note | question
+Neutral wording | yes or no | note | question
+Fits | note on whether it answers the question, 20 words or fewer
+Matters | feedback on why it matters, 25 words or fewer
+Overall | ready or almost or revise
+Message | one encouraging sentence, 25 words or fewer`, 1500);
+  const o = parseFeedback(txt);
   const n = await suggestQuery().catch(() => null);
   lastCheck = {o, n}; showView('thesis'); renderThesis();
   const head = {ready: 'Ready to explore.', almost: 'Almost there.', revise: 'Worth another try.'}[o.overall] || '';
