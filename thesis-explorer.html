@@ -74,9 +74,29 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 .tabs button{border:0;background:none;min-height:34px;padding:6px 14px;border-radius:6px;color:var(--dim)}
 .tabs button[aria-pressed=true]{background:#16304c;color:var(--ink)}
 .legend{top:60px}
-#tv{position:absolute;inset:0;z-index:4;background:var(--bg);overflow-y:auto}
+#tv,#kv{position:absolute;inset:0;z-index:4;background:var(--bg);overflow-y:auto}
+.kcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px}
+.kcol{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--pc);border-radius:8px;padding:12px 14px}
+.kcol h3{margin:0 0 2px;font-size:16px;color:var(--pc)}
+.kterm{border-top:1px solid var(--line);padding:9px 0}
+.kterm label{display:flex;gap:8px;align-items:flex-start;margin:0;font-weight:600;cursor:pointer}
+.kterm input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--pc)}
+.kterm.off .kname{color:var(--dim);font-weight:400}
+.kdef{font-size:13px;color:var(--dim);margin:4px 0 0 26px}
+.kdef a{color:var(--acc)}
+.kwhy{font-size:13px;color:#f2c94c;margin:3px 0 0 26px}
+.kadd{display:flex;gap:6px;margin-top:8px}
+.kadd input{font-size:14px;padding:6px 8px}
+.kadd button{min-height:34px;padding:4px 10px}
+.kstring{font:15px/1.7 ui-monospace,Menlo,Consolas,monospace;background:#0a1626;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:8px;overflow-wrap:anywhere}
+.kstring .op{color:#fff;font-weight:700}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-top:12px}
+.rules div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px}
+.rules b{display:block;font-size:14px;margin-bottom:2px}
+.kstale{background:#3a2f10;border:1px solid #f2c94c;color:#f2c94c;border-radius:8px;padding:8px 12px;margin-top:10px;font-size:14px}
+.wp{font-size:12px;color:var(--dim);margin-top:14px}
 .tvin{max-width:880px;margin:0 auto;padding:76px max(4vw,16px) 40px}
-.track{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);padding:0;margin:0 0 28px;counter-reset:st}
+.track{list-style:none;display:grid;grid-template-columns:repeat(6,1fr);padding:0;margin:0 0 28px;counter-reset:st}
 .track li{position:relative;text-align:center;font-size:13px;color:var(--dim);padding-top:30px}
 .track li::before{counter-increment:st;content:counter(st);position:absolute;top:0;left:50%;transform:translateX(-50%);width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center;font-weight:700;font-size:12px;z-index:1}
 .track li::after{content:"";position:absolute;top:11px;left:-50%;width:100%;height:2px;background:var(--line)}
@@ -163,6 +183,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
       <textarea id="cbWhy" style="min-height:84px" placeholder="e.g. This matters because schools and parents are deciding whether to limit phone use."></textarea>
       <button type="button" id="cbCheck" class="check"><span class="n">5</span>Check my working thesis</button>
       <div id="cbFeedback" aria-live="polite"></div>
+      <button type="button" id="kwBtn" class="check"><span class="n">6</span>Find my keywords</button>
+      <div id="kwNote" class="hint" style="margin-top:6px" aria-live="polite"></div>
       <details class="own"><summary>Write it in my own words instead</summary>
         <label for="claim" class="sm">Your working thesis</label>
         <textarea id="claim"></textarea>
@@ -233,9 +255,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
   </details>
 </aside>
 <main>
-  <div class="tabs" role="group" aria-label="View"><button type="button" id="tabT" aria-pressed="true">Your thesis</button><button type="button" id="tabS" aria-pressed="false">Sources map</button></div>
+  <div class="tabs" role="group" aria-label="View"><button type="button" id="tabT" aria-pressed="true">Your thesis</button><button type="button" id="tabK" aria-pressed="false">Keywords</button><button type="button" id="tabS" aria-pressed="false">Sources map</button></div>
   <div id="tv"><div class="tvin">
-    <ol class="track" id="tvTrack"><li>Topic</li><li>Question</li><li>Working thesis</li><li>Why it matters</li><li>Checked</li></ol>
+    <ol class="track" id="tvTrack"><li>Topic</li><li>Question</li><li>Working thesis</li><li>Why it matters</li><li>Checked</li><li>Keywords</li></ol>
     <p class="lbl" id="tvType">Your working thesis</p>
     <div class="sent" id="tvSent"></div>
     <div class="tvgrid">
@@ -246,6 +268,20 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
     </div>
     <div class="next">When you search, this becomes a map of researchers:
       <span><span class="dot" style="background:var(--sup)"></span> support it</span><span><span class="dot" style="background:var(--neu)"></span> neutral</span><span><span class="dot" style="background:var(--cri)"></span> challenge it</span></div>
+  </div></div>
+  <div id="kv" hidden><div class="tvin">
+    <h2 style="margin:0;font-size:clamp(22px,3vw,30px);font-weight:300;letter-spacing:-.01em">Keywords for your search</h2>
+    <p class="hint" id="kvIntro" style="font-size:14px;margin:6px 0 0">Press “Find my keywords” (step 6) to split your working thesis into its main ideas.</p>
+    <div id="kvStale"></div>
+    <div class="kcols" id="kvCols"></div>
+    <div id="kvString"></div>
+    <div class="rules">
+      <div><b>OR inside a column</b>Finds studies using any of these words. More words, more studies.</div>
+      <div><b>AND between columns</b>Every study must mention each idea. More columns, fewer studies.</div>
+      <div><b>"Quotes" around phrases</b>Keeps words together, like "social media".</div>
+      <div><b>Leave out opinion words</b>Words like harms, helps or increases would only find studies that already agree with you.</div>
+    </div>
+    <p class="wp">Definitions are the opening lines of Wikipedia articles (CC BY-SA). Wikipedia is good for background; don't cite it in your essay. Tips in yellow are suggestions from Claude.</p>
   </div></div>
   <canvas id="cv"></canvas>
   <div class="legend"><span><b style="background:var(--sup)"></b>Supportive</span><span><b style="background:var(--neu)"></b>Neutral</span><span><b style="background:var(--cri)"></b>Critical</span><span style="color:var(--dim)">Size: citations</span></div>
@@ -628,16 +664,101 @@ function renderThesis() {
     <div class="gl"><span>Too narrow</span><span>Good range</span><span>Too broad</span></div>
     <p>${n == null ? '<span class="wait" style="color:var(--dim)">Appears after you check.</span>' : n < 30 ? `Only ${n} studies. Try broader or more common words.` : n > 20000 ? `${n.toLocaleString()} studies. Narrow down who, or which effect.` : `${n.toLocaleString()} studies. A good amount to explore.`}</p>`;
   const done = [!!topic, !!q && /\?\s*$/.test(q), !!thesis, !!why, !!o];
+  done.push(!!KW && !KW.stale && KW.concepts.every(c => c.terms.some(t => t.on)));
   [...$('tvTrack').children].forEach((li, i) => li.classList.toggle('done', done[i]));
 }
 function showView(v) {
-  $('tv').hidden = v !== 'thesis';
-  $('tabT').setAttribute('aria-pressed', v === 'thesis'); $('tabS').setAttribute('aria-pressed', v !== 'thesis');
-  if (v !== 'thesis') resize();
+  $('tv').hidden = v !== 'thesis'; $('kv').hidden = v !== 'keywords';
+  $('tabT').setAttribute('aria-pressed', v === 'thesis'); $('tabK').setAttribute('aria-pressed', v === 'keywords'); $('tabS').setAttribute('aria-pressed', v === 'sources');
+  if (v === 'sources') resize();
 }
-$('tabT').onclick = () => showView('thesis'); $('tabS').onclick = () => showView('sources');
-for (const id of cbIds) $(id).addEventListener('input', () => { ownWords = false; lastCheck = null; $('cbFeedback').textContent = ''; cbSync(); });
-$('claim').addEventListener('input', () => { ownWords = true; lastCheck = null; $('cbFeedback').textContent = ''; cbSync(); });
+$('tabT').onclick = () => showView('thesis'); $('tabK').onclick = () => showView('keywords'); $('tabS').onclick = () => showView('sources');
+
+// ---------- keywords ----------
+let KW = null, kwTimer = null;
+const wikiCache = {};
+async function wiki(title) {
+  if (!title) return null;
+  if (wikiCache[title] !== undefined) return wikiCache[title];
+  try {
+    const r = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.trim().replace(/ /g, '_')));
+    if (!r.ok) return wikiCache[title] = null;
+    const d = await r.json();
+    const url = d.content_urls?.desktop?.page || ('https://en.wikipedia.org/wiki/' + encodeURIComponent(title));
+    if (d.type === 'disambiguation') return wikiCache[title] = {title: d.title, text: 'This word has several meanings on Wikipedia.', url};
+    const first = (d.extract || '').match(/^[\s\S]*?[.!?](\s|$)/)?.[0] || d.extract || '';
+    return wikiCache[title] = {title: d.title, text: (first.length > 260 ? first.slice(0, 257) + '…' : first).trim(), url};
+  } catch (e) { return wikiCache[title] = null; }
+}
+function parseKeywords(txt) {
+  const concepts = []; let cur = null;
+  for (const raw of txt.split(/\r?\n/)) {
+    const line = raw.replace(/^[\s*\-\d.)#]+/, '').replace(/\*\*/g, ''), p = line.split('|').map(x => x.trim().replace(/^"+|"+$/g, ''));
+    if (/^concept$/i.test(p[0]) && p[1]) { cur = {name: p[1], c: Math.max(0, Math.min(3, (parseInt(p[2]) || concepts.length + 1) - 1)), terms: []}; concepts.push(cur); }
+    else if (/^term$/i.test(p[0]) && p[1] && cur) cur.terms.push({term: p[1], on: /^(on|yes|y|true)/i.test(p[2] || ''), wiki: p[3] || p[1], why: p[4] || ''});
+  }
+  const good = concepts.filter(c => c.terms.length).slice(0, 4);
+  if (!good.length) throw new Error('Could not read the keywords. Claude replied: ' + (txt.trim().slice(0, 300) || '(empty reply)'));
+  good.forEach(c => { if (!c.terms.some(t => t.on)) c.terms.slice(0, 2).forEach(t => t.on = true); });
+  return good;
+}
+async function findKeywords() {
+  const thesis = $('claim').value.trim(), note = $('kwNote');
+  if (!thesis) { note.textContent = 'Finish step 3 first.'; return; }
+  note.textContent = 'Finding keywords…'; showView('keywords');
+  $('kvIntro').textContent = 'Splitting your working thesis into its main ideas…';
+  const parts = ownWords ? '' : cbParts().filter(p => !p.conn && p.t).map(p => `${p.c + 1}. ${p.l}: ${p.t}`).join('\n');
+  const txt = await ask(`You help first-year community college students turn a working thesis into database search keywords.
+
+Working thesis: "${thesis}"
+${parts ? 'Its labelled parts (number = part):\n' + parts : ''}
+
+Split it into the 2 or 3 main IDEAS (nouns or noun phrases) a researcher would search for. Leave out direction and opinion words (increases, reduces, harms, helps, effective, should), and leave out the optional "who" part only if it is missing. For each idea give 4 to 6 search terms: the student's own word, then the terms researchers actually use in titles and abstracts (synonyms, technical terms, narrower examples). Mark the 2 or 3 most useful terms "on", the rest "off".
+For each term give the exact title of the English Wikipedia article that defines it in this sense (for example "Major depressive disorder", not "Depression"), and a tip of 15 words or fewer on why researchers use it.
+
+Reply in EXACTLY this plain-text format, nothing else, fields separated by " | ":
+CONCEPT | idea name | part number it comes from (1 to 4)
+TERM | search term | on or off | Wikipedia article title | tip
+TERM | ...
+CONCEPT | ...`, 2000);
+  const concepts = parseKeywords(txt);
+  KW = {concepts, thesis, stale: false};
+  renderKeywords(); updateQuery();
+  note.textContent = 'Done. Tick, untick or add words on the Keywords panel.';
+  await Promise.all(concepts.flatMap(c => c.terms.map(async t => { t.def = await wiki(t.wiki) || await wiki(t.term); renderKeywords(); })));
+}
+const quoteTerm = t => /\s|-/.test(t) ? `"${t.replace(/"/g, '')}"` : t;
+function buildQuery(colored) {
+  return KW.concepts.map(c => { const on = c.terms.filter(t => t.on); if (!on.length) return '';
+    const inner = on.map(t => colored ? `<span style="color:${PC[c.c]}">${esc(quoteTerm(t.term))}</span>` : quoteTerm(t.term)).join(colored ? ' <span class="op">OR</span> ' : ' OR ');
+    return on.length > 1 ? `(${inner})` : inner; }).filter(Boolean).join(colored ? ' <span class="op">AND</span> ' : ' AND ');
+}
+function updateQuery() {
+  if (!KW) return;
+  const q = buildQuery(false); $('query').value = q;
+  $('kvString').innerHTML = q ? `<h3 style="margin:22px 0 0;font-size:15px">Your search</h3><div class="kstring">${buildQuery(true)}</div><p id="kvCount" class="hint" style="font-size:14px">Counting studies…</p>` : '<p class="tip">Tick at least one word in each column.</p>';
+  clearTimeout(kwTimer);
+  if (q) kwTimer = setTimeout(async () => { try { const n = await countMatches(q); if ($('query').value === q && $('kvCount')) $('kvCount').textContent = `${n.toLocaleString()} studies match. ${n < 30 ? 'Too few: tick more words (OR) or remove a column.' : n > 20000 ? 'A lot: untick broad words, or add a word to narrow it.' : 'A good amount to explore.'}`; } catch (e) { if ($('kvCount')) $('kvCount').textContent = 'Could not count studies: ' + e.message; } }, 600);
+}
+function renderKeywords() {
+  if (!KW) return;
+  $('kvIntro').textContent = 'Your working thesis has ' + KW.concepts.length + ' main ideas. Each column holds words researchers use for one idea.';
+  $('kvStale').innerHTML = KW.stale ? '<div class="kstale">Your working thesis changed. Press “Find my keywords” again to update these.</div>' : '';
+  $('kvCols').innerHTML = KW.concepts.map((c, ci) => `<div class="kcol" style="--pc:${PC[c.c]}"><h3>${esc(c.name)}</h3><span class="hint">Any of these (OR)</span>
+    ${c.terms.map((t, ti) => `<div class="kterm${t.on ? '' : ' off'}"><label><input type="checkbox" data-c="${ci}" data-t="${ti}"${t.on ? ' checked' : ''}><span class="kname">${esc(t.term)}</span></label>
+      ${t.def === undefined ? '<p class="kdef">Looking up…</p>' : t.def ? `<p class="kdef">${esc(t.def.text)} <a href="${esc(t.def.url)}" target="_blank" rel="noopener">Wikipedia: ${esc(t.def.title)}</a></p>` : '<p class="kdef">No Wikipedia article found.</p>'}
+      ${t.why ? `<p class="kwhy">${esc(t.why)}</p>` : ''}</div>`).join('')}
+    <form class="kadd" data-c="${ci}"><input aria-label="Add a word to ${esc(c.name)}" placeholder="Add your own word"><button type="submit">Add</button></form></div>`).join('');
+  const done = KW.concepts.every(c => c.terms.some(t => t.on)) && !KW.stale;
+  $('tvTrack').children[5].classList.toggle('done', done);
+}
+$('kvCols').addEventListener('change', e => { const i = e.target.dataset; if (i.c == null) return; const t = KW.concepts[+i.c].terms[+i.t]; t.on = e.target.checked; e.target.closest('.kterm').classList.toggle('off', !t.on); updateQuery(); $('tvTrack').children[5].classList.toggle('done', KW.concepts.every(c => c.terms.some(t => t.on))); });
+$('kvCols').addEventListener('submit', async e => { e.preventDefault(); const f = e.target, inp = f.querySelector('input'), w = inp.value.trim(); if (!w) return;
+  const t = {term: w, on: true, wiki: w, why: ''}; KW.concepts[+f.dataset.c].terms.push(t); renderKeywords(); updateQuery(); t.def = await wiki(w); renderKeywords(); });
+$('kwBtn').addEventListener('click', async () => { const b = $('kwBtn'); b.disabled = true; try { await findKeywords(); } catch (e) { $('kwNote').textContent = explain(e.message); $('kvIntro').textContent = explain(e.message); } b.disabled = false; });
+const markStale = () => { if (KW && !KW.stale) { KW.stale = true; renderKeywords(); } };
+for (const id of cbIds) $(id).addEventListener('input', () => { ownWords = false; lastCheck = null; $('cbFeedback').textContent = ''; cbSync(); if (id !== 'cbWhy' && id !== 'cbTopic' && id !== 'cbQ') markStale(); });
+$('claim').addEventListener('input', () => { ownWords = true; lastCheck = null; $('cbFeedback').textContent = ''; cbSync(); markStale(); });
 cbSync();
 function parseFeedback(txt) {
   const names = ['Arguable', 'Specific', 'Researchable', 'Neutral wording'], o = {tests: []};

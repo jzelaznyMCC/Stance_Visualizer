@@ -38,4 +38,6 @@ You can skip the Anthropic key by choosing "Export papers, import labels". That 
 4. Why it matters
 5. Check: Claude tests the working thesis for being arguable, specific, researchable and neutrally worded. It asks guiding questions rather than rewriting the thesis, and shows how much research exists.
 
-The right side shows the working thesis being built, part by part. After Search and classify, it switches to the sources map. The keys are the same as for the main app.
+6. Find my keywords: the working thesis is split into its main ideas, one column of search terms per idea. Each term has a definition from Wikipedia and a tip on why researchers use it. Students tick, untick or add words, and the search string (OR inside a column, AND between columns) and the study count update live.
+
+The right side shows the working thesis being built, part by part, then the keyword chart. After Search and classify, it switches to the sources map. The keys are the same as for the main app.
