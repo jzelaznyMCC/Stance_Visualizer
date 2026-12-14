@@ -200,7 +200,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
     </div>
     <div class="row">
       <div><label for="maxw">Max papers</label><input id="maxw" type="number" value="1000" min="50" max="10000" step="50"></div>
-      <div><label for="minp">Min papers / author</label><input id="minp" type="number" value="5" min="1" max="50"></div>
+      <div><label for="minp">Min papers / author</label><input id="minp" type="number" value="1" min="1" max="50"></div>
     </div>
     <label class="chk"><input type="checkbox" id="firstOnly"> Count only first-author papers toward the minimum</label>
     <label for="mail">OpenAlex API key <span class="hint">free at openalex.org; needed past 100 papers</span></label>
@@ -229,8 +229,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
     <label class="chk"><input type="checkbox" id="eCo" checked> Co-author links</label>
     <label class="chk"><input type="checkbox" id="eCi" checked> Citation links</label>
     <label class="chk"><input type="checkbox" id="career"> Size by career citations (not just these papers)</label>
-    <label for="minp2">Min papers / author: <span id="minpv">5</span></label>
-    <input id="minp2" type="range" min="1" max="30" value="5">
+    <label for="minp2">Min papers / author: <span id="minpv">1</span></label>
+    <input id="minp2" type="range" min="1" max="30" value="1">
     <label for="find">Find author</label>
     <input id="find" list="names" placeholder="Type a name">
     <datalist id="names"></datalist>
