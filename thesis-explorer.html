@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thesis explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: research instrument
+   IDEA an atlas plate of a literature: authors as stars, stance as colour
+   PICTURE full-height force graph, canvas, dots sized by citations
+   COLOUR deep sea ground, teal supportive, slate-blue neutral, red critical
+   TYPE Hanken Grotesk throughout
+   LAYOUT laptop: control rail left, graph fills the rest; phone: controls then graph */
+:root{--bg:#0a1626;--panel:#0f2034;--line:#1f3550;--ink:#e6eef7;--dim:#8ea3bb;--sup:#2fb8a6;--neu:#5f86c4;--cri:#e5484d;--acc:#8fd3ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 "Hanken Grotesk",system-ui,sans-serif;display:grid;grid-template-columns:340px 1fr;overflow:hidden}
+aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:18px 18px 40px}
+h1{font-size:26px;font-weight:300;letter-spacing:-.02em;margin:0 0 4px}
+.sub{color:var(--dim);margin:0 0 16px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+.hint{color:var(--dim);font-weight:400;font-size:13px}
+input,textarea,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#0a1626;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+textarea{min-height:78px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:400;margin:6px 0}
+.chk input{width:auto}
+button{font:inherit;font-weight:600;border-radius:6px;border:1px solid var(--line);background:#16304c;color:var(--ink);padding:9px 12px;cursor:pointer;min-height:40px}
+button:hover{border-color:var(--acc)}
+button.go{background:var(--acc);color:#06223a;border-color:var(--acc);width:100%;margin-top:14px}
+button:disabled{opacity:.5;cursor:default}
+details{border-top:1px solid var(--line);margin-top:16px;padding-top:10px}
+summary{cursor:pointer;font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btns button{flex:1 1 auto;font-size:13px;padding:7px 10px}
+.cb{border:1px solid var(--line);border-radius:8px;padding:6px 14px 14px;margin:6px 0 4px}
+.cb legend{font-weight:700;padding:0 6px;font-size:15px}
+.n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#06223a;font-size:12px;font-weight:700;margin-right:7px;vertical-align:1px}
+.step{font-weight:600;margin:14px 0 2px}
+label.sm{font-weight:400;font-size:13px;color:var(--dim);margin:8px 0 3px}
+.preview{margin-top:12px;background:#0a1626;border-left:3px solid var(--acc);border-radius:4px;padding:10px 12px}
+#cbPreview{font-size:17px;line-height:1.35;margin-top:2px}
+button.check{width:100%;margin-top:10px;background:#16304c}
+#cbFeedback ul{list-style:none;padding:0;margin:10px 0 0}
+#cbFeedback li{display:grid;grid-template-columns:22px 1fr;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
+#cbFeedback li b{display:block;font-size:14px}
+#cbFeedback .q{color:var(--acc)}
+#cbFeedback .sum{margin-top:10px;font-weight:600}
+.own{border-top:0;margin-top:10px;padding-top:0}
+.own summary{font-weight:400;font-size:13px;color:var(--dim)}
+#status{margin-top:12px;color:var(--dim);font-size:13px;white-space:pre-wrap}
+.bar{height:4px;background:var(--line);border-radius:2px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+main{position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.legend{position:absolute;left:16px;top:14px;display:flex;gap:14px;flex-wrap:wrap;background:rgba(10,22,38,.8);padding:8px 12px;border-radius:6px;font-size:13px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend b{width:10px;height:10px;border-radius:50%;display:inline-block}
+.stats{position:absolute;right:16px;top:14px;color:var(--dim);font-size:13px;background:rgba(10,22,38,.8);padding:8px 12px;border-radius:6px;text-align:right}
+#card{position:absolute;left:16px;bottom:16px;width:min(440px,calc(100% - 32px));max-height:62%;overflow-y:auto;background:rgba(12,26,42,.97);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+#card h2{margin:0;font-size:18px;letter-spacing:.02em}
+#card .x{position:absolute;right:10px;top:10px;min-height:30px;padding:2px 10px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;margin:4px 0 8px}
+.mix{display:flex;height:8px;border-radius:4px;overflow:hidden;margin:6px 0 10px}
+.paper{border-top:1px solid var(--line);padding:8px 0;font-size:13px}
+.paper a{color:var(--ink)}
+.paper .why{color:var(--dim)}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);text-align:center;padding:24px}
+.sample{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;font-size:13px;color:var(--dim)}
+.tabs{position:absolute;left:16px;top:12px;z-index:5;display:flex;background:#0f2034;border:1px solid var(--line);border-radius:8px;padding:3px}
+.tabs button{border:0;background:none;min-height:34px;padding:6px 14px;border-radius:6px;color:var(--dim)}
+.tabs button[aria-pressed=true]{background:#16304c;color:var(--ink)}
+.legend{top:60px}
+#tv,#kv{position:absolute;inset:0;z-index:4;background:var(--bg);overflow-y:auto}
+.kcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px}
+.kcol{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--pc);border-radius:8px;padding:12px 14px}
+.kcol h3{margin:0 0 2px;font-size:16px;color:var(--pc)}
+.kterm{border-top:1px solid var(--line);padding:9px 0}
+.kterm label{display:flex;gap:8px;align-items:flex-start;margin:0;font-weight:600;cursor:pointer}
+.kterm input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--pc)}
+.kterm.off .kname{color:var(--dim);font-weight:400}
+.kdef{font-size:13px;color:var(--dim);margin:4px 0 0 26px}
+.kdef a{color:var(--acc)}
+.kwhy{font-size:13px;color:#f2c94c;margin:3px 0 0 26px}
+.kadd{display:flex;gap:6px;margin-top:8px}
+.kadd input{font-size:14px;padding:6px 8px}
+.kadd button{min-height:34px;padding:4px 10px}
+.kstring{font:15px/1.7 ui-monospace,Menlo,Consolas,monospace;background:#0a1626;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:8px;overflow-wrap:anywhere}
+.kstring .op{color:#fff;font-weight:700}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-top:12px}
+.rules div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px}
+.rules b{display:block;font-size:14px;margin-bottom:2px}
+.kstale{background:#3a2f10;border:1px solid #f2c94c;color:#f2c94c;border-radius:8px;padding:8px 12px;margin-top:10px;font-size:14px}
+.wp{font-size:12px;color:var(--dim);margin-top:14px}
+.tvin{max-width:880px;margin:0 auto;padding:76px max(4vw,16px) 40px}
+.track{list-style:none;display:grid;grid-template-columns:repeat(6,1fr);padding:0;margin:0 0 28px;counter-reset:st}
+.track li{position:relative;text-align:center;font-size:13px;color:var(--dim);padding-top:30px}
+.track li::before{counter-increment:st;content:counter(st);position:absolute;top:0;left:50%;transform:translateX(-50%);width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center;font-weight:700;font-size:12px;z-index:1}
+.track li::after{content:"";position:absolute;top:11px;left:-50%;width:100%;height:2px;background:var(--line)}
+.track li:first-child::after{display:none}
+.track li.done{color:var(--ink)}
+.track li.done::before{content:"✓";background:var(--acc);border-color:var(--acc);color:#06223a}
+.track li.done::after{background:var(--acc)}
+.lbl{color:var(--dim);font-size:13px;margin:0 0 6px}
+.sent{font-size:clamp(22px,3vw,32px);line-height:1.9;letter-spacing:-.01em;font-weight:300}
+.part{display:inline-flex;flex-direction:column;align-items:flex-start;vertical-align:top;line-height:1.25;margin:0 2px 10px}
+.part>span:first-child{border-bottom:3px solid currentColor;padding-bottom:2px;color:var(--ink);border-color:var(--pc)}
+.part small{font-size:12px;color:var(--pc);margin-top:3px;font-weight:600}
+.part.blank>span:first-child{color:var(--dim);border-bottom-style:dashed;font-style:italic}
+.conn{color:var(--dim);margin:0 2px}
+.tvgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:22px}
+.tcard{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.tcard h3{margin:0 0 8px;font-size:15px}
+.tcard p{margin:4px 0}
+.chain{display:grid;gap:6px}
+.chain div{padding:8px 10px;border-radius:6px;background:#0a1626}
+.chain .arrow{background:none;padding:0 10px;color:var(--dim)}
+.tip{color:#f2c94c;font-size:13px}
+.checks{list-style:none;padding:0;margin:0}
+.checks li{display:grid;grid-template-columns:24px 1fr;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.checks li:first-child{border-top:0}
+.checks .st{font-weight:700}
+.checks .wait{color:var(--dim)}
+.gauge{position:relative;height:14px;border-radius:7px;overflow:hidden;display:flex;margin:12px 0 6px}
+.gauge i{display:block;height:100%}
+.gmark{position:absolute;top:-5px;width:4px;height:24px;background:#fff;border-radius:2px;transform:translateX(-2px)}
+.gwrap{position:relative;padding-top:4px}
+.gl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+.next{margin-top:18px;color:var(--dim);font-size:14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+@media(max-width:760px){.track li{font-size:11px}.tvin{padding-top:64px}}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:auto 70vh;overflow:auto;height:auto}aside{border-right:0;border-bottom:1px solid var(--line)}main{height:70vh}.stats{top:auto;bottom:14px;right:16px}.sample{display:none}}
+</style>
+</head>
+<body>
+<aside>
+  <h1>Thesis explorer</h1>
+  <p class="sub">Build a working thesis step by step, check it, then see which researchers' studies support or challenge it.</p>
+  <form id="f">
+    <fieldset class="cb">
+      <legend>Build your working thesis</legend>
+      <label for="cbTopic"><span class="n">1</span>Your topic</label>
+      <input id="cbTopic" placeholder="e.g. social media and teenagers">
+      <label for="cbQ"><span class="n">2</span>A question about it <span class="hint">start with Does, How or Why</span></label>
+      <input id="cbQ" placeholder="e.g. Does social media affect teenagers' mental health?">
+      <p class="step"><span class="n">3</span>Answer your question as one sentence</p>
+      <label for="cbType" class="sm">What kind of working thesis?</label>
+      <select id="cbType">
+        <option value="cause">Cause and effect: X leads to Y</option>
+        <option value="value">Value: X is good or bad for someone</option>
+        <option value="policy">Policy: someone should do X</option>
+      </select>
+      <div id="tCause">
+      <label for="cbWhat" class="sm">What causes the effect?</label>
+      <input id="cbWhat" placeholder="e.g. heavy social media use">
+      <label for="cbVerb" class="sm">What does it do?</label>
+      <select id="cbVerb"><option>increases</option><option>reduces</option><option>causes</option><option>improves</option><option>worsens</option><option>is linked to</option><option>is more effective than</option><option>does not affect</option></select>
+      <label for="cbOut" class="sm">What is affected (or compared)?</label>
+      <input id="cbOut" placeholder="e.g. anxiety and depression">
+      <label for="cbWho" class="sm">In whom? <span class="hint">optional, but makes it stronger</span></label>
+      <input id="cbWho" placeholder="e.g. teenagers">
+      </div>
+      <div id="tValue" hidden>
+        <label for="cbVSubj" class="sm">What are you judging?</label>
+        <input id="cbVSubj" placeholder="e.g. online classes">
+        <label for="cbVJudge" class="sm">Your judgment</label>
+        <select id="cbVJudge"><option>beneficial for</option><option>harmful to</option><option>effective for</option><option>ineffective for</option><option>fair to</option><option>unfair to</option></select>
+        <label for="cbVWho" class="sm">For whom or what?</label>
+        <input id="cbVWho" placeholder="e.g. working community college students">
+      </div>
+      <div id="tPolicy" hidden>
+        <label for="cbPWho" class="sm">Who should act?</label>
+        <input id="cbPWho" placeholder="e.g. community colleges">
+        <label for="cbPAct" class="sm">What should they do?</label>
+        <input id="cbPAct" placeholder="e.g. offer free mental health counseling">
+        <label for="cbPGoal" class="sm">To achieve what? <span class="hint">optional</span></label>
+        <input id="cbPGoal" placeholder="e.g. raise student retention">
+      </div>
+      <div class="preview"><span class="hint">Your working thesis</span><div id="cbPreview"></div></div>
+      <label for="cbWhy"><span class="n">4</span>Why does it matter? <span class="hint">who would care, and why</span></label>
+      <textarea id="cbWhy" style="min-height:84px" placeholder="e.g. This matters because schools and parents are deciding whether to limit phone use."></textarea>
+      <button type="button" id="cbCheck" class="check"><span class="n">5</span>Check my working thesis</button>
+      <div id="cbFeedback" aria-live="polite"></div>
+      <button type="button" id="kwBtn" class="check"><span class="n">6</span>Find my keywords</button>
+      <div id="kwNote" class="hint" style="margin-top:6px" aria-live="polite"></div>
+      <details class="own"><summary>Write it in my own words instead</summary>
+        <label for="claim" class="sm">Your working thesis</label>
+        <textarea id="claim"></textarea>
+      </details>
+    </fieldset>
+    <label for="query">OpenAlex search <span class="hint">title + abstract; OR and quotes allowed</span></label>
+    <input id="query" placeholder="Leave blank: Check my working thesis writes one">
+    <div class="btns"><button type="button" id="suggest">Write search from thesis</button><button type="button" id="count">Count matches</button></div>
+    <div id="qnote" class="hint" style="margin-top:6px"></div>
+    <div class="row">
+      <div><label for="y0">From year</label><input id="y0" type="number" value="2000" min="1900" max="2100"></div>
+      <div><label for="y1">To year</label><input id="y1" type="number" value="2026" min="1900" max="2100"></div>
+    </div>
+    <div class="row">
+      <div><label for="maxw">Max papers</label><input id="maxw" type="number" value="250" min="50" max="10000" step="50"></div>
+      <div><label for="minp">Min papers / author</label><input id="minp" type="number" value="1" min="1" max="50"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="firstOnly"> Count only first-author papers toward the minimum</label>
+    <label for="mail">OpenAlex API key <span class="hint">free at openalex.org; needed past 100 papers</span></label>
+    <input id="mail" type="password" autocomplete="off" placeholder="Paste your OpenAlex key">
+    <label for="engine">Classifier</label>
+    <select id="engine">
+      <option value="api">Anthropic API key</option>
+      <option value="claude">Claude (when opened as a Claude artifact)</option>
+      <option value="manual">Export papers, import labels</option>
+    </select>
+    <div id="apiBox">
+      <label for="key">API key <span class="hint">kept in this browser only</span></label>
+      <input id="key" type="password" autocomplete="off" placeholder="sk-ant-…">
+      <label for="model">Model</label>
+      <select id="model"><option value="claude-haiku-5-5">Haiku 5.5 (fast, cheap)</option><option value="claude-sonnet-5-5">Sonnet 5.5 (more careful)</option></select>
+    </div>
+    <label for="mode">Judging</label>
+    <select id="mode"><option value="lean">Direction of findings (counts partial evidence)</option><option value="strict">Explicit conclusion only (strict)</option></select>
+    <button class="go" id="run" type="submit">Search and classify</button>
+  </form>
+  <div id="status">Showing sample data. Build a working thesis and search to make a real map.</div>
+  <div class="bar"><i id="prog"></i></div>
+
+  <details open>
+    <summary>View</summary>
+    <label class="chk"><input type="checkbox" id="eCo" checked> Co-author links</label>
+    <label class="chk"><input type="checkbox" id="eCi" checked> Citation links</label>
+    <label class="chk"><input type="checkbox" id="career"> Size by career citations (not just these papers)</label>
+    <label for="minp2">Min papers / author: <span id="minpv">1</span></label>
+    <input id="minp2" type="range" min="1" max="30" value="1">
+    <label for="find">Find author</label>
+    <input id="find" list="names" placeholder="Type a name">
+    <datalist id="names"></datalist>
+  </details>
+
+  <details>
+    <summary>Data and audit</summary>
+    <p class="hint">Save a run so you never pay to classify it twice. For the manual classifier, send the papers file to Claude and import the labels it returns: a JSON list of {"id","stance","reason"}.</p>
+    <div class="btns">
+      <button type="button" id="saveRun">Save run</button>
+      <button type="button" id="loadRunB">Load run</button>
+      <button type="button" id="expPapers">Papers to classify</button>
+      <button type="button" id="impLabelsB">Import labels</button>
+      <button type="button" id="expCsv">Papers CSV</button>
+      <button type="button" id="expAuth">Authors CSV</button>
+      <button type="button" id="resume">Classify remaining</button>
+      <button type="button" id="redo">Reclassify all</button>
+      <button type="button" id="withKeys">Save copy with my keys</button>
+    </div>
+    <input type="file" id="loadRun" accept=".json" hidden>
+    <input type="file" id="impLabels" accept=".json" hidden>
+  </details>
+</aside>
+<main>
+  <div class="tabs" role="group" aria-label="View"><button type="button" id="tabT" aria-pressed="true">Your thesis</button><button type="button" id="tabK" aria-pressed="false">Keywords</button><button type="button" id="tabS" aria-pressed="false">Sources map</button></div>
+  <div id="tv"><div class="tvin">
+    <ol class="track" id="tvTrack"><li>Topic</li><li>Question</li><li>Working thesis</li><li>Why it matters</li><li>Checked</li><li>Keywords</li></ol>
+    <p class="lbl" id="tvType">Your working thesis</p>
+    <div class="sent" id="tvSent"></div>
+    <div class="tvgrid">
+      <div class="tcard"><h3>From topic to thesis</h3><div class="chain" id="tvChain"></div></div>
+      <div class="tcard"><h3>Is it ready?</h3><ul class="checks" id="tvChecks"></ul></div>
+      <div class="tcard"><h3>Why it matters</h3><div id="tvWhy"></div></div>
+      <div class="tcard"><h3>How much research exists</h3><div id="tvGauge"></div></div>
+    </div>
+    <div class="next">When you search, this becomes a map of researchers:
+      <span><span class="dot" style="background:var(--sup)"></span> support it</span><span><span class="dot" style="background:var(--neu)"></span> neutral</span><span><span class="dot" style="background:var(--cri)"></span> challenge it</span></div>
+  </div></div>
+  <div id="kv" hidden><div class="tvin">
+    <h2 style="margin:0;font-size:clamp(22px,3vw,30px);font-weight:300;letter-spacing:-.01em">Keywords for your search</h2>
+    <p class="hint" id="kvIntro" style="font-size:14px;margin:6px 0 0">Press “Find my keywords” (step 6) to split your working thesis into its main ideas.</p>
+    <div id="kvStale"></div>
+    <div class="kcols" id="kvCols"></div>
+    <div id="kvString"></div>
+    <div class="rules">
+      <div><b>OR inside a column</b>Finds studies using any of these words. More words, more studies.</div>
+      <div><b>AND between columns</b>Every study must mention each idea. More columns, fewer studies.</div>
+      <div><b>"Quotes" around phrases</b>Keeps words together, like "social media".</div>
+      <div><b>Leave out opinion words</b>Words like harms, helps or increases would only find studies that already agree with you.</div>
+    </div>
+    <p class="wp">Definitions are the opening lines of Wikipedia articles (CC BY-SA). Wikipedia is good for background; don't cite it in your essay. Tips in yellow are suggestions from Claude.</p>
+  </div></div>
+  <canvas id="cv"></canvas>
+  <div class="legend"><span><b style="background:var(--sup)"></b>Supportive</span><span><b style="background:var(--neu)"></b>Neutral</span><span><b style="background:var(--cri)"></b>Critical</span><span style="color:var(--dim)">Size: citations</span></div>
+  <div class="stats" id="stats"></div>
+  <div class="sample" id="sampleNote">Sample data, not real authors</div>
+  <div id="card" hidden></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL = {supportive:'#2fb8a6', neutral:'#5f86c4', critical:'#e5484d', unlabeled:'#3a4b60'};
+const OA = 'https://api.openalex.org';
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let S = {claim:'', query:'', works:[], labels:{}, career:{}, sample:true};
+let G = {nodes:[], links:[]}, sim = null, transform = d3.zoomIdentity, hover = null, selected = null;
+
+const status = (t, p) => { $('status').textContent = t; if (p != null) $('prog').style.width = Math.round(p*100) + '%'; };
+const sid = u => String(u || '').replace('https://openalex.org/', '');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------- settings memory ----------
+for (const id of ['key','mail','engine','model','mode']) { const v = store.get('sn_' + id) || window.SN_PRESET?.[id]; if (v) $(id).value = v; $(id).addEventListener('change', () => store.set('sn_' + id, $(id).value)); }
+const engineUI = () => $('apiBox').hidden = $('engine').value !== 'api';
+$('engine').addEventListener('change', engineUI); engineUI();
+$('mode').addEventListener('change', () => { if (S.sample) return; try { S.labels = JSON.parse(store.get(labelKey()) || '{}'); } catch (e) { S.labels = {}; } build(); status('Judging changed. Labels for this setting: ' + Object.keys(S.labels).length + '. Press "Classify remaining" to fill the rest.'); });
+
+// ---------- OpenAlex ----------
+function abstractOf(inv) {
+  if (!inv) return '';
+  const out = [];
+  for (const [w, pos] of Object.entries(inv)) for (const p of pos) out[p] = w;
+  return out.filter(Boolean).join(' ');
+}
+async function oa(url) {
+  for (let i = 0; i < 4; i++) {
+    const r = await fetch(url);
+    if (r.ok) return r.json();
+    if (r.status === 401 || r.status === 403) throw new Error('OpenAlex rejected the API key. Check it, and that you clicked the activation link in their email.');
+    if (r.status === 429 || r.status >= 500) { await sleep(1000 * (i + 1)); continue; }
+    throw new Error('OpenAlex ' + r.status + ': ' + (await r.text()).slice(0, 200));
+  }
+  throw new Error('OpenAlex kept refusing (rate limit). Try again in a minute.');
+}
+function buildFilter(q, y0, y1) { return ['title_and_abstract.search:' + q.replace(/,/g, ' '), `from_publication_date:${y0}-01-01`, `to_publication_date:${y1}-12-31`, 'type:article|review|preprint|letter'].join(','); }
+async function countMatches(q) {
+  const key = $('mail').value.trim();
+  const d = await oa(`${OA}/works?filter=${encodeURIComponent(buildFilter(q, +$('y0').value, +$('y1').value))}&per-page=1&select=id` + (key ? '&api_key=' + encodeURIComponent(key) : ''));
+  return d.meta?.count ?? 0;
+}
+async function fetchWorks(q, y0, y1, max, mail) {
+  const filt = buildFilter(q, y0, y1);
+  const sel = 'id,doi,title,publication_year,cited_by_count,authorships,referenced_works,abstract_inverted_index,primary_location';
+  let cursor = '*', works = [], total = null;
+  while (cursor && works.length < max) {
+    const u = `${OA}/works?filter=${encodeURIComponent(filt)}&select=${sel}&per-page=100&cursor=${encodeURIComponent(cursor)}` + (mail ? '&api_key=' + encodeURIComponent(mail) : '');
+    const d = await oa(u);
+    total = d.meta?.count ?? total;
+    for (const w of d.results || []) {
+      works.push({
+        id: sid(w.id), doi: w.doi || '', title: w.title || '(untitled)', year: w.publication_year,
+        cites: w.cited_by_count || 0, venue: w.primary_location?.source?.display_name || '',
+        refs: (w.referenced_works || []).map(sid),
+        abstract: abstractOf(w.abstract_inverted_index),
+        authors: (w.authorships || []).filter(a => a.author?.id).map(a => ({id: sid(a.author.id), name: a.author.display_name, pos: a.author_position}))
+      });
+    }
+    cursor = d.meta?.next_cursor;
+    status(`Fetched ${works.length} of ${Math.min(total ?? max, max)} papers…`, works.length / Math.min(total || max, max) * .3);
+    if (!d.results?.length) break;
+    if (!mail && works.length >= 100) { status('Stopped at 100 papers: OpenAlex needs an API key to page further.'); break; }
+  }
+  return {works: works.slice(0, max), total};
+}
+async function fetchCareer(ids, mail) {
+  const need = ids.filter(id => S.career[id] == null);
+  for (let i = 0; i < need.length; i += 50) {
+    const chunk = need.slice(i, i + 50);
+    const u = `${OA}/authors?filter=ids.openalex:${chunk.join('|')}&per-page=50&select=id,cited_by_count` + (mail ? '&api_key=' + encodeURIComponent(mail) : '');
+    const d = await oa(u);
+    for (const a of d.results || []) S.career[sid(a.id)] = a.cited_by_count || 0;
+    status(`Career citations: ${Math.min(i + 50, need.length)} of ${need.length} authors`);
+  }
+}
+
+// ---------- classifier ----------
+const PROMPT = (claim, items) => `You are classifying research papers by the stance they take toward a claim.
+
+CLAIM: "${claim}"
+
+${$('mode').value === 'lean' ? `For each paper, using only its title and abstract, decide which way its findings or arguments point relative to the claim. Most papers address only one aspect of a broad claim; count a paper that bears on any part of it.
+- "supportive": the findings point toward the claim, even partly (e.g. they document an effect, harm or benefit the claim implies)
+- "critical": the findings point away from the claim, even partly (e.g. they document the opposite effect, or find the expected effect absent)
+- "neutral": the paper has no evaluative direction relevant to the claim (purely descriptive, methods, or unrelated)
+Judge what the paper finds, not only what it explicitly concludes about the whole claim. Missing abstract: judge from the title.` : `For each paper, using only its title and abstract, choose exactly one:
+- "supportive": the paper's findings or arguments support the claim
+- "critical": the paper's findings or arguments challenge, contradict or raise substantial doubt about the claim
+- "neutral": the paper takes no position on the claim, reports mixed or inconclusive evidence, or is about something adjacent (prevalence, methods, descriptive data)
+Judge the paper's conclusions, not its topic. Missing abstract: judge from the title, and prefer "neutral" when unclear.`}
+
+Return ONLY a JSON array, one object per paper, in order: [{"i":0,"stance":"neutral","reason":"<=20 words"}]
+
+PAPERS:
+${items.map((w, i) => `[${i}] ${w.title}${w.year ? ' (' + w.year + ')' : ''}\n${(w.abstract || '(no abstract)').slice(0, 2200)}`).join('\n\n')}`;
+
+function parseLabels(text, batch) {
+  const m = text.match(/\[[\s\S]*\]/);
+  if (!m) throw new Error('Classifier did not return JSON');
+  const arr = JSON.parse(m[0]);
+  for (const o of arr) {
+    const w = batch[o.i]; const st = String(o.stance || '').toLowerCase();
+    if (w && ['supportive','neutral','critical'].includes(st)) S.labels[w.id] = {stance: st, reason: String(o.reason || '').slice(0, 300)};
+  }
+}
+let sampleNS;
+async function classifyBatch(batch) { parseLabels(await ask(PROMPT(S.claim, batch), 3000), batch); }
+async function ask(prompt, maxTokens) {
+  if ($('engine').value === 'claude') {
+    sampleNS = sampleNS ?? await (window.claude?.use?.('sample') ?? null);
+    if (!sampleNS) throw new Error('Claude classifier is only available when this page is opened as a Claude artifact. Use an API key or the export/import route.');
+    return (await sampleNS(prompt, {modelTier: 'quick'})).text;
+  }
+  const key = $('key').value.trim();
+  if (!key) throw new Error('This needs an Anthropic API key (Classifier section).');
+  for (let t = 0; t < 4; t++) {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {method: 'POST', headers: {'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true'},
+      body: JSON.stringify({model: $('model').value, max_tokens: maxTokens, messages: [{role: 'user', content: prompt}]})});
+    if (r.status === 429 || r.status === 529 || r.status >= 500) { await sleep(2000 * (t + 1)); continue; }
+    const d = await r.json();
+    if (!r.ok) throw new Error('API ' + r.status + ': ' + (d.error?.message || ''));
+    return d.content.map(c => c.text || '').join('');
+  }
+  throw new Error('Anthropic API rate-limited; try again shortly.');
+}
+async function classifyAll() {
+  const qual = new Set(qualifying(+$('minp2').value).map(a => a.id));
+  const todo = S.works.filter(w => !S.labels[w.id] && w.authors.some(a => qual.has(a.id)));
+  if (!todo.length) { status('Every paper by a mapped author is classified.', 1); return; }
+  if ($('engine').value === 'manual') { status(`${todo.length} papers need labels. Use "Papers to classify", then "Import labels".`, 1); return; }
+  const B = 12, batches = []; for (let i = 0; i < todo.length; i += B) batches.push(todo.slice(i, i + B));
+  let done = 0, errs = 0, next = 0, lastErr = '';
+  const worker = async () => {
+    while (next < batches.length) {
+      const b = batches[next++];
+      try { await classifyBatch(b); } catch (e) { errs++; lastErr = explain(e.message); if (/API key|only available|401|403|credit|billing|Failed to fetch|not_found|model/i.test(e.message)) next = batches.length; }
+      done++; status(`Classified ${Object.keys(S.labels).length} papers (${done}/${batches.length} batches${errs ? ', ' + errs + ' failed' : ''})`, .3 + .7 * done / batches.length);
+      if (done % 5 === 0) { saveLabelsLocal(); build(); }
+    }
+  };
+  await Promise.allSettled([worker(), worker(), worker()]);
+  saveLabelsLocal();
+  status(`Done. ${Object.keys(S.labels).length} papers classified${errs ? `, ${errs} batches failed.\n\nReason: ${lastErr}` : ''}`, 1);
+}
+const explain = m => /401|invalid x-api-key|authentication/i.test(m) ? 'Anthropic rejected the API key. Check you pasted the whole key (it starts sk-ant-).' + ' [' + m + ']'
+  : /credit|billing|balance/i.test(m) ? 'Your Anthropic account has no credit. Add some at console.anthropic.com > Billing.' + ' [' + m + ']'
+  : /not_found|model/i.test(m) ? 'That model is not available to your key. Try the other model in the dropdown.' + ' [' + m + ']'
+  : /Failed to fetch|NetworkError|Load failed/i.test(m) ? 'Could not reach Anthropic from the browser (network, firewall or extension blocking api.anthropic.com).' + ' [' + m + ']'
+  : m;
+const labelKey = () => 'sn_labels_' + [...(S.claim + '|' + $('mode').value)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
+const saveLabelsLocal = () => store.set(labelKey(), JSON.stringify(S.labels));
+
+// ---------- graph ----------
+function qualifying(minp) {
+  const firstOnly = $('firstOnly').checked, A = new Map();
+  for (const w of S.works) for (const a of w.authors) {
+    let o = A.get(a.id); if (!o) A.set(a.id, o = {id: a.id, name: a.name, works: [], first: 0});
+    o.works.push(w); if (a.pos === 'first') o.first++;
+  }
+  return [...A.values()].filter(a => (firstOnly ? a.first : a.works.length) >= minp);
+}
+function build() {
+  const minp = +$('minp2').value, auth = qualifying(minp), byId = new Map(auth.map(a => [a.id, a]));
+  const old = new Map(G.nodes.map(n => [n.id, n]));
+  const nodes = auth.map(a => {
+    const c = {supportive: 0, neutral: 0, critical: 0, unlabeled: 0};
+    for (const w of a.works) c[S.labels[w.id]?.stance || 'unlabeled']++;
+    const stance = c.supportive > c.critical ? 'supportive' : c.critical > c.supportive ? 'critical' : (c.neutral ? 'neutral' : 'unlabeled');
+    const topic = a.works.reduce((s, w) => s + w.cites, 0);
+    const years = a.works.map(w => w.year).filter(Boolean);
+    const o = old.get(a.id) || {};
+    return {id: a.id, name: a.name, works: a.works, first: a.first, c, stance, topic, cites: $('career').checked ? (S.career[a.id] ?? topic) : topic,
+      y0: Math.min(...years), y1: Math.max(...years), x: o.x, y: o.y, vx: o.vx, vy: o.vy};
+  });
+  const L = new Map(), add = (a, b, t) => { if (a === b) return; const k = t === 'co' ? [a, b].sort().join('|') + '|co' : a + '|' + b + '|ci'; const l = L.get(k); if (l) l.w++; else L.set(k, {source: a, target: b, type: t, w: 1}); };
+  const workAuth = new Map(S.works.map(w => [w.id, w.authors.map(a => a.id).filter(id => byId.has(id))]));
+  for (const w of S.works) {
+    const as = workAuth.get(w.id);
+    for (let i = 0; i < as.length; i++) for (let j = i + 1; j < as.length; j++) add(as[i], as[j], 'co');
+    if (!as.length) continue;
+    for (const r of w.refs) { const bs = workAuth.get(r); if (bs) for (const a of as) for (const b of bs) add(a, b, 'ci'); }
+  }
+  G = {nodes, links: [...L.values()]};
+  const maxC = d3.max(nodes, n => n.cites) || 1;
+  const rs = d3.scaleSqrt().domain([0, maxC]).range([2.5, 24]);
+  nodes.forEach(n => n.r = rs(n.cites));
+  $('names').innerHTML = nodes.map(n => `<option value="${esc(n.name)}">`).join('');
+  const k = {supportive: 0, neutral: 0, critical: 0, unlabeled: 0}; nodes.forEach(n => k[n.stance]++);
+  const lab = Object.keys(S.labels).length;
+  $('stats').innerHTML = `${nodes.length} authors · ${S.works.length} papers · ${lab} classified<br><span style="color:${COL.supportive}">${k.supportive}</span> / <span style="color:${COL.neutral}">${k.neutral}</span> / <span style="color:${COL.critical}">${k.critical}</span>${k.unlabeled ? ' / ' + k.unlabeled + ' unlabeled' : ''}`;
+  $('sampleNote').hidden = !S.sample;
+  simulate();
+  if (selected) { selected = nodes.find(n => n.id === selected.id) || null; showCard(selected); }
+}
+
+// ---------- render ----------
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0;
+function resize() { const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1; W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw(); }
+const ro = new ResizeObserver(resize); ro.observe(cv);
+function simulate() {
+  if (sim) sim.stop();
+  const vis = visLinks();
+  sim = d3.forceSimulation(G.nodes)
+    .force('link', d3.forceLink(vis).id(d => d.id).distance(l => l.type === 'co' ? 40 : 140).strength(l => l.type === 'co' ? Math.min(1, .25 + .15 * l.w) : Math.min(.15, .01 * l.w)))
+    .force('charge', d3.forceManyBody().strength(n => -40 - n.r * 6).distanceMax(700))
+    .force('collide', d3.forceCollide(n => n.r + 1.5))
+    .force('x', d3.forceX(0).strength(.03)).force('y', d3.forceY(0).strength(.03))
+    .on('tick', draw).on('end', fit);
+}
+let userZoomed = false;
+function fit() {
+  if (userZoomed || !G.nodes.length) return;
+  const xs = G.nodes.map(n => n.x), ys = G.nodes.map(n => n.y);
+  const x0 = d3.min(xs) - 40, x1 = d3.max(xs) + 120, y0 = d3.min(ys) - 40, y1 = d3.max(ys) + 40;
+  const k = Math.min(3, .92 * Math.min(W / (x1 - x0), H / (y1 - y0)));
+  transform = d3.zoomIdentity.translate(-k * (x0 + x1) / 2, -k * (y0 + y1) / 2).scale(k);
+  zoomer.transform(d3.select(cv), transform);
+}
+const visLinks = () => G.links.filter(l => (l.type === 'co' && $('eCo').checked) || (l.type === 'ci' && $('eCi').checked));
+function draw() {
+  if (!W) return;
+  ctx.save(); ctx.clearRect(0, 0, W, H);
+  ctx.translate(W / 2 + transform.x, H / 2 + transform.y); ctx.scale(transform.k, transform.k);
+  const focus = selected || hover, nb = new Set();
+  const links = sim ? sim.force('link').links() : [];
+  if (focus) for (const l of links) { if (l.source.id === focus.id) nb.add(l.target.id); if (l.target.id === focus.id) nb.add(l.source.id); }
+  for (const l of links) {
+    if (!l.source.x) continue;
+    const on = focus && (l.source.id === focus.id || l.target.id === focus.id);
+    ctx.strokeStyle = on ? 'rgba(255,255,255,.7)' : l.type === 'co' ? 'rgba(143,211,255,.16)' : 'rgba(180,190,205,.06)';
+    ctx.lineWidth = (on ? 1.4 : .6) * Math.min(3, Math.sqrt(l.w)) / transform.k;
+    ctx.beginPath(); ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y); ctx.stroke();
+  }
+  for (const n of G.nodes) {
+    const dim = focus && n !== focus && !nb.has(n.id);
+    ctx.globalAlpha = dim ? .25 : .92; ctx.fillStyle = COL[n.stance];
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 7); ctx.fill();
+    if (n === focus) { ctx.globalAlpha = 1; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 / transform.k; ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+  const top = new Set([...G.nodes].sort((a, b) => b.cites - a.cites).slice(0, 12).map(n => n.id));
+  ctx.font = `600 ${13 / transform.k}px "Hanken Grotesk",sans-serif`; ctx.lineJoin = 'round';
+  for (const n of G.nodes) {
+    if (!(n === focus || nb.has(n.id) && transform.k > 1.4 || (!focus && (top.has(n.id) || (userZoomed && n.r * transform.k > 30))))) continue;
+    const x = n.x + n.r + 4 / transform.k, y = n.y + 4 / transform.k;
+    ctx.strokeStyle = 'rgba(10,22,38,.9)'; ctx.lineWidth = 4 / transform.k; ctx.strokeText(n.name, x, y);
+    ctx.fillStyle = '#e6eef7'; ctx.fillText(n.name, x, y);
+  }
+  ctx.restore();
+}
+const toWorld = (px, py) => [(px - W / 2 - transform.x) / transform.k, (py - H / 2 - transform.y) / transform.k];
+const pick = (px, py) => { const [x, y] = toWorld(px, py); let best = null, bd = Infinity; for (const n of G.nodes) { const d = Math.hypot(n.x - x, n.y - y); if (d < n.r + 4 / transform.k && d < bd) { bd = d; best = n; } } return best; };
+const zoomer = d3.zoom().scaleExtent([.05, 12]).on('zoom', e => { if (e.sourceEvent) userZoomed = true; transform = e.transform; draw(); });
+d3.select(cv).call(zoomer);
+cv.addEventListener('mousemove', e => { const r = cv.getBoundingClientRect(), n = pick(e.clientX - r.left, e.clientY - r.top); if (n !== hover) { hover = n; cv.style.cursor = n ? 'pointer' : 'grab'; draw(); } });
+cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(); selected = pick(e.clientX - r.left, e.clientY - r.top); showCard(selected); draw(); });
+
+function showCard(n) {
+  const c = $('card'); if (!n) { c.hidden = true; return; }
+  const t = n.works.length, pct = k => (n.c[k] / t * 100) + '%';
+  const papers = [...n.works].sort((a, b) => b.cites - a.cites);
+  const name = {supportive: 'Supportive', neutral: 'Neutral', critical: 'Critical', unlabeled: 'Not yet classified'}[n.stance];
+  c.innerHTML = `<button class="x" type="button" id="cx" aria-label="Close">✕</button>
+    <h2>${esc(n.name)}</h2>
+    <div class="pill"><span class="dot" style="background:${COL[n.stance]}"></span>${name} · ${t} papers here (${n.first} first-author) · ${n.y0}–${n.y1}</div>
+    <div>${n.topic.toLocaleString()} citations on these papers${S.career[n.id] != null ? ' · ' + S.career[n.id].toLocaleString() + ' career' : ''}</div>
+    <div class="mix">${['supportive','neutral','critical','unlabeled'].map(k => `<i style="width:${pct(k)};background:${COL[k]}"></i>`).join('')}</div>
+    <div class="hint">${n.c.supportive} supportive · ${n.c.neutral} neutral · ${n.c.critical} critical${n.c.unlabeled ? ' · ' + n.c.unlabeled + ' unclassified' : ''}. Colour is whichever of supportive or critical has more papers; neutral if tied.</div>
+    ${papers.map(w => { const L = S.labels[w.id], href = w.doi || ('https://openalex.org/' + w.id);
+      return `<div class="paper"><div style="display:flex;gap:8px;align-items:baseline"><span class="dot" style="background:${COL[L?.stance || 'unlabeled']}"></span><span><a href="${S.sample ? '#' : esc(href)}" target="_blank" rel="noopener">${esc(w.title)}</a> <span class="hint">${esc(w.year)} · ${w.cites} cites</span>${L ? `<div class="why">${esc(L.stance)}: ${esc(L.reason)}</div>` : ''}</span></div></div>`; }).join('')}`;
+  c.hidden = false; c.scrollTop = 0;
+  $('cx').onclick = () => { selected = null; c.hidden = true; draw(); };
+}
+
+// ---------- controls ----------
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('run'); btn.disabled = true;
+  try {
+    if (!$('claim').value.trim()) { status('Build your working thesis first (step 3).'); return; }
+    if (!$('query').value.trim()) { status('Writing a search from the claim…'); await suggestQuery(); }
+    S = {claim: $('claim').value.trim(), query: $('query').value.trim(), works: [], labels: {}, career: {}, sample: false};
+    $('minp2').value = $('minp').value; $('minpv').textContent = $('minp').value;
+    status('Searching OpenAlex…', 0);
+    const r = await fetchWorks(S.query, +$('y0').value, +$('y1').value, +$('maxw').value, $('mail').value.trim());
+    S.works = r.works;
+    if (!S.works.length) { status('No papers matched. Loosen the search.'); return; }
+    try { S.labels = JSON.parse(store.get(labelKey()) || '{}'); } catch (e) {}
+    selected = null; userZoomed = false; build(); showView('sources');
+    status(`${S.works.length} papers (of ${r.total} matches)${$('mail').value.trim() ? '' : ', capped at 100 without an OpenAlex key'}. ${G.nodes.length} authors pass the minimum. Classifying…`, .3);
+    await classifyAll(); build();
+  } catch (err) {
+    status(/Failed to fetch|NetworkError/.test(err.message) ? 'Could not reach the API. Open this file directly in your browser (double-click it), not inside a preview.' : err.message);
+  } finally { btn.disabled = false; }
+});
+async function suggestQuery() {
+  const claim = $('claim').value.trim(); if (!claim) throw new Error('Write a claim first.');
+  const txt = await ask(`Write a search query for the OpenAlex scholarly database that finds the research literature relevant to this claim:
+
+CLAIM: "${claim}"
+
+The query runs against paper titles and abstracts. Rules:
+- Capture the TOPIC from every side: papers supporting the claim, papers contradicting it, and neutral empirical work. Never include stance words (harm, benefit, effective, negative, positive, critique) unless they are part of the topic itself.
+- Syntax: quoted phrases, uppercase AND / OR / NOT, parentheses. Terms separated by spaces are ANDed. No commas, no wildcards, no field tags.
+- Use synonyms and the field's technical vocabulary so relevant papers are not missed, but keep it focused enough that most hits are on topic. Use at most 8 boolean operators.
+Return ONLY JSON, no preamble or code fence: {"query":"...","why":"one sentence on what it covers and leaves out"}`, 2000);
+  let o = null; const m = txt.match(/\{[\s\S]*\}/);
+  if (m) { try { o = JSON.parse(m[0]); } catch (e) {} }
+  if (!o) { const q = txt.match(/"query"\s*:\s*"((?:\\.|[^"\\])*)"/), w = txt.match(/"why"\s*:\s*"((?:\\.|[^"\\])*)"/);
+    if (q) o = {query: q[1].replace(/\\"/g, '"'), why: w ? w[1].replace(/\\"/g, '"') : ''}; }
+  if (!o) { const line = txt.split('\n').map(l => l.trim().replace(/^`+|`+$/g, '')).find(l => /\b(OR|AND)\b/.test(l) && l.length < 600); if (line) o = {query: line.replace(/^query:\s*/i, ''), why: ''}; }
+  if (!o?.query) throw new Error('Could not read the suggested search. Claude replied: ' + (txt.trim().slice(0, 300) || '(empty reply)'));
+  $('query').value = String(o.query).replace(/,/g, ' ');
+  $('qnote').textContent = String(o.why || '');
+  try { const n = await countMatches($('query').value); $('qnote').textContent += ` ${n.toLocaleString()} matching papers.`; return n; } catch (e) { return null; }
+}
+// ---------- claim builder ----------
+let ownWords = false;
+const cbIds = ['cbTopic','cbQ','cbType','cbWhat','cbVerb','cbOut','cbWho','cbVSubj','cbVJudge','cbVWho','cbPWho','cbPAct','cbPGoal','cbWhy'];
+const isPlural = t => { const w = (t || '').trim().split(/\s+/).pop() || ''; return /[^su]s$/i.test(w) && !/^(this|it|news|series|species)$/i.test(w); };
+const agree = (verb, subj) => !isPlural(subj) ? verb : verb.replace(/^is\b/, 'are').replace(/^does\b/, 'do').replace(/^(\w+?)s\b/, '$1');
+function cbClaim() {
+  const v = id => $(id).value.trim(), type = $('cbType').value;
+  ['Cause','Value','Policy'].forEach(t => $('t' + t).hidden = type !== t.toLowerCase());
+  let c;
+  if (type === 'value') { if (!v('cbVSubj') || !v('cbVWho')) return ''; const subj = v('cbVSubj'), plural = isPlural(subj); c = `${subj} ${plural ? 'are' : 'is'} ${v('cbVJudge')} ${v('cbVWho')}`; }
+  else if (type === 'policy') { if (!v('cbPWho') || !v('cbPAct')) return ''; c = `${v('cbPWho')} should ${v('cbPAct').replace(/^should\s+/i, '')}${v('cbPGoal') ? ' in order to ' + v('cbPGoal').replace(/^(in order )?to\s+/i, '') : ''}`; }
+  else { if (!v('cbWhat') || !v('cbOut')) return ''; c = `${v('cbWhat')} ${agree(v('cbVerb'), v('cbWhat'))} ${v('cbOut')}${v('cbWho') ? ' in ' + v('cbWho') : ''}`; }
+  c = c.replace(/\s+/g, ' ').replace(/[.\s]+$/, '');
+  return c[0].toUpperCase() + c.slice(1) + '.';
+}
+function cbSync() {
+  if (!ownWords) $('claim').value = cbClaim();
+  $('cbPreview').textContent = $('claim').value.trim() || 'Fill in step 3 and your working thesis appears here.';
+  renderThesis();
+}
+let lastCheck = null;
+const PC = ['#8fd3ff', '#f2c94c', '#b79cff', '#ff9f5a'];
+function cbParts() {
+  const v = id => $(id).value.trim(), type = $('cbType').value, P = (t, l, c) => ({t, l, c}), C = t => ({conn: t});
+  if (type === 'value') { const subj = v('cbVSubj'), plural = isPlural(subj);
+    return [P(subj, 'What you judge', 0), C(plural ? 'are' : 'is'), P(v('cbVJudge'), 'Your judgment', 1), P(v('cbVWho'), 'For whom', 2)]; }
+  if (type === 'policy') return [P(v('cbPWho'), 'Who acts', 0), C('should'), P(v('cbPAct').replace(/^should\s+/i, ''), 'Action', 1), C('in order to'), P(v('cbPGoal').replace(/^(in order )?to\s+/i, ''), 'Goal (optional)', 3)];
+  return [P(v('cbWhat'), 'Cause', 0), P(agree(v('cbVerb'), v('cbWhat')), 'Effect', 1), P(v('cbOut'), 'Outcome', 2), C('in'), P(v('cbWho'), 'Who (optional)', 3)];
+}
+function renderThesis() {
+  const v = id => $(id).value.trim(), topic = v('cbTopic'), q = v('cbQ'), why = v('cbWhy'), thesis = v('claim');
+  $('tvType').textContent = ownWords ? 'Your working thesis, in your own words' : 'Your working thesis · ' + $('cbType').selectedOptions[0].text.split(':')[0];
+  $('tvSent').innerHTML = ownWords ? `<span class="part"><span>${esc(thesis || '…')}</span></span>`
+    : cbParts().map(p => p.conn ? `<span class="conn">${esc(p.conn)}</span>` : `<span class="part${p.t ? '' : ' blank'}" style="--pc:${PC[p.c]}"><span>${esc(p.t || '___')}</span><small>${esc(p.l)}</small></span>`).join(' ');
+  const qTips = [];
+  if (q && !/\?\s*$/.test(q)) qTips.push('End your question with a question mark.');
+  if (q && !/^(how|why|does|do|did|what|can|should|is|are|to what)\b/i.test(q)) qTips.push('Questions that start with How, Why or Does work best.');
+  if (topic.split(/\s+/).length > 8) qTips.push('Keep the topic to a few words.');
+  $('tvChain').innerHTML = `<div><span class="hint">Topic</span><br>${esc(topic || '…')}</div><div class="arrow">↓ narrows to</div>
+    <div><span class="hint">Question</span><br>${esc(q || '…')}</div><div class="arrow">↓ answered by</div>
+    <div><span class="hint">Working thesis</span><br>${esc(thesis || '…')}</div>${qTips.map(t => `<p class="tip">${esc(t)}</p>`).join('')}`;
+  const o = lastCheck?.o, names = ['Arguable', 'Specific', 'Researchable', 'Neutral wording'];
+  const what = {Arguable: 'Could a researcher disagree?', Specific: 'Clear about what, which effect, who?', Researchable: 'Could a study test it?', 'Neutral wording': 'Free of loaded words?'};
+  $('tvChecks').innerHTML = names.map((nm, i) => { const t = o?.tests?.[i];
+    return `<li><span class="st" style="color:${!t ? 'var(--dim)' : t.ok ? 'var(--sup)' : '#f2c94c'}">${!t ? '○' : t.ok ? '✓' : '✎'}</span><span><b>${nm}</b> <span class="${t ? '' : 'wait'}">${esc(t ? t.note : what[nm])}</span>${t && !t.ok && t.question ? `<div class="q" style="color:var(--acc)">${esc(t.question)}</div>` : ''}</span></li>`; }).join('')
+    + (o?.fits ? `<li><span class="st">?</span><span><b>Answers your question?</b> ${esc(o.fits)}</span></li>` : '')
+    + (o ? `<li><span></span><span><b>${esc({ready: 'Ready to explore.', almost: 'Almost there.', revise: 'Worth another try.'}[o.overall] || '')}</b> ${esc(o.message || '')}</span></li>` : `<li><span></span><span class="wait">Press “Check my working thesis” to fill these in.</span></li>`);
+  $('tvWhy').innerHTML = `<p>${esc(why || 'Not written yet. Who would care about the answer, and why?')}</p>` + (o?.matters ? `<p class="q" style="color:var(--acc)">${esc(o.matters)}</p>` : '');
+  const n = lastCheck?.n, pos = n == null ? null : Math.min(100, Math.max(0, Math.log10(Math.max(1, n)) / 5 * 100));
+  $('tvGauge').innerHTML = `<div class="gwrap"><div class="gauge"><i style="width:29.5%;background:#f2c94c55"></i><i style="width:56.5%;background:#2fb8a655"></i><i style="width:14%;background:#e5484d55"></i></div>${pos == null ? '' : `<div class="gmark" style="left:${pos}%"></div>`}</div>
+    <div class="gl"><span>Too narrow</span><span>Good range</span><span>Too broad</span></div>
+    <p>${n == null ? '<span class="wait" style="color:var(--dim)">Appears after you check.</span>' : n < 30 ? `Only ${n} studies. Try broader or more common words.` : n > 20000 ? `${n.toLocaleString()} studies. Narrow down who, or which effect.` : `${n.toLocaleString()} studies. A good amount to explore.`}</p>`;
+  const done = [!!topic, !!q && /\?\s*$/.test(q), !!thesis, !!why, !!o];
+  done.push(!!KW && !KW.stale && KW.concepts.every(c => c.terms.some(t => t.on)));
+  [...$('tvTrack').children].forEach((li, i) => li.classList.toggle('done', done[i]));
+}
+function showView(v) {
+  $('tv').hidden = v !== 'thesis'; $('kv').hidden = v !== 'keywords';
+  $('tabT').setAttribute('aria-pressed', v === 'thesis'); $('tabK').setAttribute('aria-pressed', v === 'keywords'); $('tabS').setAttribute('aria-pressed', v === 'sources');
+  if (v === 'sources') resize();
+}
+$('tabT').onclick = () => showView('thesis'); $('tabK').onclick = () => showView('keywords'); $('tabS').onclick = () => showView('sources');
+
+// ---------- keywords ----------
+let KW = null, kwTimer = null;
+const wikiCache = {};
+async function wiki(title) {
+  if (!title) return null;
+  if (wikiCache[title] !== undefined) return wikiCache[title];
+  try {
+    const r = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.trim().replace(/ /g, '_')));
+    if (!r.ok) return wikiCache[title] = null;
+    const d = await r.json();
+    const url = d.content_urls?.desktop?.page || ('https://en.wikipedia.org/wiki/' + encodeURIComponent(title));
+    if (d.type === 'disambiguation') return wikiCache[title] = {title: d.title, text: 'This word has several meanings on Wikipedia.', url};
+    const first = (d.extract || '').match(/^[\s\S]*?[.!?](\s|$)/)?.[0] || d.extract || '';
+    return wikiCache[title] = {title: d.title, text: (first.length > 260 ? first.slice(0, 257) + '…' : first).trim(), url};
+  } catch (e) { return wikiCache[title] = null; }
+}
+function parseKeywords(txt) {
+  const concepts = []; let cur = null;
+  for (const raw of txt.split(/\r?\n/)) {
+    const line = raw.replace(/^[\s*\-\d.)#]+/, '').replace(/\*\*/g, ''), p = line.split('|').map(x => x.trim().replace(/^"+|"+$/g, ''));
+    if (/^concept$/i.test(p[0]) && p[1]) { cur = {name: p[1], c: Math.max(0, Math.min(3, (parseInt(p[2]) || concepts.length + 1) - 1)), terms: []}; concepts.push(cur); }
+    else if (/^term$/i.test(p[0]) && p[1] && cur) cur.terms.push({term: p[1], on: /^(on|yes|y|true)/i.test(p[2] || ''), wiki: p[3] || p[1], why: p[4] || ''});
+  }
+  const good = concepts.filter(c => c.terms.length).slice(0, 4);
+  if (!good.length) throw new Error('Could not read the keywords. Claude replied: ' + (txt.trim().slice(0, 300) || '(empty reply)'));
+  good.forEach(c => { if (!c.terms.some(t => t.on)) c.terms.slice(0, 2).forEach(t => t.on = true); });
+  return good;
+}
+async function findKeywords() {
+  const thesis = $('claim').value.trim(), note = $('kwNote');
+  if (!thesis) { note.textContent = 'Finish step 3 first.'; return; }
+  note.textContent = 'Finding keywords…'; showView('keywords');
+  $('kvIntro').textContent = 'Splitting your working thesis into its main ideas…';
+  const parts = ownWords ? '' : cbParts().filter(p => !p.conn && p.t).map(p => `${p.c + 1}. ${p.l}: ${p.t}`).join('\n');
+  const txt = await ask(`You help first-year community college students turn a working thesis into database search keywords.
+
+Working thesis: "${thesis}"
+${parts ? 'Its labelled parts (number = part):\n' + parts : ''}
+
+Split it into the 2 or 3 main IDEAS (nouns or noun phrases) a researcher would search for. Leave out direction and opinion words (increases, reduces, harms, helps, effective, should), and leave out the optional "who" part only if it is missing. For each idea give 4 to 6 search terms: the student's own word, then the terms researchers actually use in titles and abstracts (synonyms, technical terms, narrower examples). Mark the 2 or 3 most useful terms "on", the rest "off".
+For each term give the exact title of the English Wikipedia article that defines it in this sense (for example "Major depressive disorder", not "Depression"), and a tip of 15 words or fewer on why researchers use it.
+
+Reply in EXACTLY this plain-text format, nothing else, fields separated by " | ":
+CONCEPT | idea name | part number it comes from (1 to 4)
+TERM | search term | on or off | Wikipedia article title | tip
+TERM | ...
+CONCEPT | ...`, 2000);
+  const concepts = parseKeywords(txt);
+  KW = {concepts, thesis, stale: false};
+  renderKeywords(); updateQuery();
+  note.textContent = 'Done. Tick, untick or add words on the Keywords panel.';
+  await Promise.all(concepts.flatMap(c => c.terms.map(async t => { t.def = await wiki(t.wiki) || await wiki(t.term); renderKeywords(); })));
+}
+const quoteTerm = t => /\s|-/.test(t) ? `"${t.replace(/"/g, '')}"` : t;
+function buildQuery(colored) {
+  return KW.concepts.map(c => { const on = c.terms.filter(t => t.on); if (!on.length) return '';
+    const inner = on.map(t => colored ? `<span style="color:${PC[c.c]}">${esc(quoteTerm(t.term))}</span>` : quoteTerm(t.term)).join(colored ? ' <span class="op">OR</span> ' : ' OR ');
+    return on.length > 1 ? `(${inner})` : inner; }).filter(Boolean).join(colored ? ' <span class="op">AND</span> ' : ' AND ');
+}
+function updateQuery() {
+  if (!KW) return;
+  const q = buildQuery(false); $('query').value = q;
+  $('kvString').innerHTML = q ? `<h3 style="margin:22px 0 0;font-size:15px">Your search</h3><div class="kstring">${buildQuery(true)}</div><p id="kvCount" class="hint" style="font-size:14px">Counting studies…</p>` : '<p class="tip">Tick at least one word in each column.</p>';
+  clearTimeout(kwTimer);
+  if (q) kwTimer = setTimeout(async () => { try { const n = await countMatches(q); if ($('query').value === q && $('kvCount')) $('kvCount').textContent = `${n.toLocaleString()} studies match. ${n < 30 ? 'Too few: tick more words (OR) or remove a column.' : n > 20000 ? 'A lot: untick broad words, or add a word to narrow it.' : 'A good amount to explore.'}`; } catch (e) { if ($('kvCount')) $('kvCount').textContent = 'Could not count studies: ' + e.message; } }, 600);
+}
+function renderKeywords() {
+  if (!KW) return;
+  $('kvIntro').textContent = 'Your working thesis has ' + KW.concepts.length + ' main ideas. Each column holds words researchers use for one idea.';
+  $('kvStale').innerHTML = KW.stale ? '<div class="kstale">Your working thesis changed. Press “Find my keywords” again to update these.</div>' : '';
+  $('kvCols').innerHTML = KW.concepts.map((c, ci) => `<div class="kcol" style="--pc:${PC[c.c]}"><h3>${esc(c.name)}</h3><span class="hint">Any of these (OR)</span>
+    ${c.terms.map((t, ti) => `<div class="kterm${t.on ? '' : ' off'}"><label><input type="checkbox" data-c="${ci}" data-t="${ti}"${t.on ? ' checked' : ''}><span class="kname">${esc(t.term)}</span></label>
+      ${t.def === undefined ? '<p class="kdef">Looking up…</p>' : t.def ? `<p class="kdef">${esc(t.def.text)} <a href="${esc(t.def.url)}" target="_blank" rel="noopener">Wikipedia: ${esc(t.def.title)}</a></p>` : '<p class="kdef">No Wikipedia article found.</p>'}
+      ${t.why ? `<p class="kwhy">${esc(t.why)}</p>` : ''}</div>`).join('')}
+    <form class="kadd" data-c="${ci}"><input aria-label="Add a word to ${esc(c.name)}" placeholder="Add your own word"><button type="submit">Add</button></form></div>`).join('');
+  const done = KW.concepts.every(c => c.terms.some(t => t.on)) && !KW.stale;
+  $('tvTrack').children[5].classList.toggle('done', done);
+}
+$('kvCols').addEventListener('change', e => { const i = e.target.dataset; if (i.c == null) return; const t = KW.concepts[+i.c].terms[+i.t]; t.on = e.target.checked; e.target.closest('.kterm').classList.toggle('off', !t.on); updateQuery(); $('tvTrack').children[5].classList.toggle('done', KW.concepts.every(c => c.terms.some(t => t.on))); });
+$('kvCols').addEventListener('submit', async e => { e.preventDefault(); const f = e.target, inp = f.querySelector('input'), w = inp.value.trim(); if (!w) return;
+  const t = {term: w, on: true, wiki: w, why: ''}; KW.concepts[+f.dataset.c].terms.push(t); renderKeywords(); updateQuery(); t.def = await wiki(w); renderKeywords(); });
+$('kwBtn').addEventListener('click', async () => { const b = $('kwBtn'); b.disabled = true; try { await findKeywords(); } catch (e) { $('kwNote').textContent = explain(e.message); $('kvIntro').textContent = explain(e.message); } b.disabled = false; });
+const markStale = () => { if (KW && !KW.stale) { KW.stale = true; renderKeywords(); } };
+for (const id of cbIds) $(id).addEventListener('input', () => { ownWords = false; lastCheck = null; $('cbFeedback').textContent = ''; cbSync(); if (id !== 'cbWhy' && id !== 'cbTopic' && id !== 'cbQ') markStale(); });
+$('claim').addEventListener('input', () => { ownWords = true; lastCheck = null; $('cbFeedback').textContent = ''; cbSync(); markStale(); });
+cbSync();
+function parseFeedback(txt) {
+  const names = ['Arguable', 'Specific', 'Researchable', 'Neutral wording'], o = {tests: []};
+  const clean = t => String(t || '').trim().replace(/^["*\s]+|["*\s]+$/g, '');
+  for (const raw of txt.split(/\r?\n/)) {
+    const line = raw.replace(/^[\s*\-\d.)#]+/, '').replace(/\*\*/g, '');
+    const parts = line.split('|').map(clean); if (parts.length < 2) continue;
+    const key = parts[0].toLowerCase(), i = names.findIndex(n => key.startsWith(n.toLowerCase().split(' ')[0]));
+    if (i >= 0) o.tests[i] = {name: names[i], ok: /^(yes|y|true|pass|ok|✓)/i.test(parts[1]), note: parts[2] || '', question: parts[3] || ''};
+    else if (key.startsWith('fit')) o.fits = parts.slice(1).join(' | ');
+    else if (key.startsWith('matter')) o.matters = parts.slice(1).join(' | ');
+    else if (key.startsWith('overall')) o.overall = parts[1].toLowerCase().match(/ready|almost|revise/)?.[0];
+    else if (key.startsWith('message')) o.message = parts.slice(1).join(' | ');
+  }
+  if (!o.tests.filter(Boolean).length) {
+    const m = txt.match(/\{[\s\S]*\}/);
+    try { const j = JSON.parse(m[0]); if (j.tests) return j; } catch (e) {}
+    throw new Error('Could not read the feedback. Claude replied: ' + (txt.trim().slice(0, 300) || '(empty reply)'));
+  }
+  o.tests = names.map((n, i) => o.tests[i] || {name: n, ok: true, note: '', question: ''});
+  return o;
+}
+async function checkClaim() {
+  const claim = $('claim').value.trim(), fb = $('cbFeedback');
+  if (!claim) { fb.textContent = 'Finish step 3 first.'; return; }
+  if ($('engine').value === 'manual') { fb.textContent = 'Checking needs the Anthropic API key (Classifier section below).'; return; }
+  fb.innerHTML = '<p class="hint">Reading your working thesis…</p>';
+  const txt = await ask(`You are a friendly writing tutor helping a first-year community college student craft a working thesis for a research essay. Always call it a "working thesis", never a "claim". Use plain words at about an 8th-grade reading level.
+
+Student's topic: "${$('cbTopic').value.trim()}"
+Student's question: "${$('cbQ').value.trim()}"
+Kind of working thesis: ${$('cbType').selectedOptions[0].text}
+Student's working thesis: "${claim}"
+Why it matters, in the student's words: "${$('cbWhy').value.trim() || '(left blank)'}"
+
+Judge the working thesis on four tests:
+1. Arguable: could a reasonable researcher disagree with it? (Not a plain fact or something everyone accepts.)
+2. Specific: does it say clearly what, which effect, and who? (Not vague words like "society", "bad", "people", "things".)
+3. Researchable: could a study actually measure or test this?
+4. Neutral wording: free of loaded or emotional words ("obviously", "destroys", "evil")?
+Also note in "fits" whether the working thesis actually answers the student's question, and in "matters" whether the student has explained who would care about the answer and why (if blank or vague, ask one guiding question there instead).
+
+Do NOT rewrite the working thesis or give a better version. For any test it fails, ask ONE short guiding question that helps the student fix it themselves. Be encouraging and specific to their words.
+
+Reply in EXACTLY this plain-text format, one item per line, fields separated by " | ". No JSON, no markdown, no extra lines. Use single quotes, never double quotes, if you quote the student.
+Arguable | yes or no | note, 20 words or fewer | guiding question if no, else leave empty
+Specific | yes or no | note | question
+Researchable | yes or no | note | question
+Neutral wording | yes or no | note | question
+Fits | note on whether it answers the question, 20 words or fewer
+Matters | feedback on why it matters, 25 words or fewer
+Overall | ready or almost or revise
+Message | one encouraging sentence, 25 words or fewer`, 1500);
+  const o = parseFeedback(txt);
+  const n = await suggestQuery().catch(() => null);
+  lastCheck = {o, n}; showView('thesis'); renderThesis();
+  const head = {ready: 'Ready to explore.', almost: 'Almost there.', revise: 'Worth another try.'}[o.overall] || '';
+  const fix = (o.tests || []).filter(t => !t.ok).length;
+  fb.innerHTML = `<p class="sum">${esc(head)} ${fix ? fix + ' thing' + (fix > 1 ? 's' : '') + ' to work on.' : ''} Details are in the “Your thesis” panel${innerWidth <= 760 ? ' below' : ''}.</p>`;
+}
+$('cbCheck').addEventListener('click', async () => { const b = $('cbCheck'); b.disabled = true; try { await checkClaim(); } catch (e) { $('cbFeedback').textContent = explain(e.message); } b.disabled = false; });
+$('suggest').addEventListener('click', async () => { const b = $('suggest'); b.disabled = true; $('qnote').textContent = 'Writing a search…'; try { await suggestQuery(); } catch (e) { $('qnote').textContent = explain(e.message); } b.disabled = false; });
+$('count').addEventListener('click', async () => { $('qnote').textContent = 'Counting…'; try { $('qnote').textContent = (await countMatches($('query').value.trim())).toLocaleString() + ' matching papers in this date range.'; } catch (e) { $('qnote').textContent = e.message; } });
+$('minp2').addEventListener('input', () => { $('minpv').textContent = $('minp2').value; build(); });
+$('firstOnly').addEventListener('change', build);
+$('eCo').addEventListener('change', simulate); $('eCi').addEventListener('change', simulate);
+$('career').addEventListener('change', async () => {
+  if ($('career').checked && !S.sample) { try { await fetchCareer(G.nodes.map(n => n.id), $('mail').value.trim()); } catch (e) { status(e.message); } }
+  build();
+});
+$('redo').addEventListener('click', async () => { if (S.sample) return; S.claim = $('claim').value.trim(); S.labels = {}; build(); $('redo').disabled = true; try { await classifyAll(); } catch (e) {} build(); $('redo').disabled = false; });
+$('resume').addEventListener('click', async () => { $('resume').disabled = true; try { await classifyAll(); } catch (e) {} build(); $('resume').disabled = false; });
+$('find').addEventListener('change', () => { const n = G.nodes.find(n => n.name.toLowerCase() === $('find').value.toLowerCase()); if (n) { selected = n; showCard(n); transform = d3.zoomIdentity.translate(-n.x * 2, -n.y * 2).scale(2); zoomer.transform(d3.select(cv), transform); draw(); } });
+
+const dl = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
+const csv = rows => rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+$('withKeys').onclick = () => {
+  const preset = {key: $('key').value.trim(), mail: $('mail').value.trim(), engine: $('engine').value, model: $('model').value, mode: $('mode').value};
+  if (!preset.key && !preset.mail) { status('Enter your keys first.'); return; }
+  const root = document.documentElement.cloneNode(true);
+  root.querySelectorAll('#sn-preset').forEach(n => n.remove());
+  const card = root.querySelector('#card'); card.innerHTML = ''; card.hidden = true;
+  root.querySelector('#status').textContent = 'Showing sample data. Build a working thesis and search to make a real map.';
+  root.querySelectorAll('input[type=password]').forEach(n => n.removeAttribute('value'));
+  const tag = document.createElement('script'); tag.id = 'sn-preset';
+  tag.textContent = 'window.SN_PRESET = ' + JSON.stringify(preset).replace(/</g, '\\u003c') + ';';
+  root.querySelector('body').insertBefore(tag, root.querySelector('body script'));
+  dl('Stance-Network-with-keys.html', '<!doctype html>\n' + root.outerHTML, 'text/html');
+  status('Saved Stance-Network-with-keys.html. Anyone with that file can spend on your keys, so keep it to yourself.');
+};
+$('saveRun').onclick = () => dl('stance-run.json', JSON.stringify(S), 'application/json');
+$('expPapers').onclick = () => {
+  const qual = new Set(qualifying(+$('minp2').value).map(a => a.id));
+  const todo = S.works.filter(w => !S.labels[w.id] && w.authors.some(a => qual.has(a.id))).map(w => ({id: w.id, title: w.title, year: w.year, abstract: w.abstract}));
+  dl('papers-to-classify.json', JSON.stringify({claim: S.claim, instructions: 'Return a JSON array of {"id","stance":"supportive|neutral|critical","reason"} judged against the claim from title and abstract.', papers: todo}, null, 1), 'application/json');
+};
+$('expCsv').onclick = () => dl('papers.csv', csv([['openalex_id','doi','year','title','citations','stance','reason','authors'], ...S.works.map(w => [w.id, w.doi, w.year, w.title, w.cites, S.labels[w.id]?.stance, S.labels[w.id]?.reason, w.authors.map(a => a.name).join('; ')])]), 'text/csv');
+$('expAuth').onclick = () => dl('authors.csv', csv([['openalex_id','name','papers','first_author','supportive','neutral','critical','unlabeled','stance','citations_here','career_citations'], ...G.nodes.map(n => [n.id, n.name, n.works.length, n.first, n.c.supportive, n.c.neutral, n.c.critical, n.c.unlabeled, n.stance, n.topic, S.career[n.id]])]), 'text/csv');
+const readJSON = (input, fn) => { input.value = ''; input.click(); input.onchange = async () => { try { fn(JSON.parse(await input.files[0].text())); } catch (e) { status('Could not read that file: ' + e.message); } }; };
+$('loadRunB').onclick = () => readJSON($('loadRun'), d => { if (!Array.isArray(d.works)) throw new Error('not a saved run'); S = {career: {}, labels: {}, ...d, sample: false}; $('claim').value = S.claim; $('query').value = S.query; selected = null; build(); status(`Loaded ${S.works.length} papers, ${Object.keys(S.labels).length} labels.`, 1); });
+$('impLabelsB').onclick = () => readJSON($('impLabels'), d => { const arr = Array.isArray(d) ? d : d.labels || []; let n = 0; for (const o of arr) { const st = String(o.stance || '').toLowerCase(); if (o.id && ['supportive','neutral','critical'].includes(st)) { S.labels[o.id] = {stance: st, reason: o.reason || ''}; n++; } } saveLabelsLocal(); build(); status(`Imported ${n} labels.`, 1); });
+
+// ---------- sample network so the page opens working ----------
+(function demo() {
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const groups = [{st: 'supportive', n: 34}, {st: 'critical', n: 16}, {st: 'critical', n: 10}, {st: 'neutral', n: 22}, {st: 'supportive', n: 18}];
+  const authors = []; groups.forEach((g, gi) => { for (let i = 0; i < g.n; i++) authors.push({id: `S${gi}_${i}`, name: `Sample author ${authors.length + 1}`, g: gi, st: g.st, fame: rnd() ** 3}); });
+  let wi = 0;
+  for (const a of authors) {
+    const k = 5 + Math.floor(rnd() * 10 * (a.fame + .3));
+    for (let j = 0; j < k; j++) {
+      const peers = authors.filter(b => b.g === a.g && b !== a); const co = [a, peers[Math.floor(rnd() * peers.length)]];
+      if (rnd() < .12) co.push(authors[Math.floor(rnd() * authors.length)]);
+      const id = 'SW' + wi++, r = rnd();
+      const st = r < .55 ? 'neutral' : r < .9 ? a.st : (a.st === 'critical' ? 'supportive' : 'critical');
+      S.works.push({id, title: `Sample paper ${wi}`, year: 2005 + Math.floor(rnd() * 21), cites: Math.floor(rnd() ** 2 * 400 * (a.fame + .1)), refs: [], abstract: '', authors: co.map((b, i) => ({id: b.id, name: b.name, pos: i ? 'middle' : 'first'}))});
+      S.labels[id] = {stance: st, reason: 'Sample label'};
+    }
+  }
+  for (const w of S.works) for (let i = 0; i < 6; i++) { const t = S.works[Math.floor(rnd() * S.works.length)]; const same = t.authors[0].id.split('_')[0] === w.authors[0].id.split('_')[0]; if (same ? rnd() < .5 : rnd() < .04) w.refs.push(t.id); }
+  S.claim = 'sample';
+  build();
+})();
+}
+</script>
+</body>
+</html>
